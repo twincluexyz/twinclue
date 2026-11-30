@@ -250,6 +250,7 @@ export default {
     const url = new URL(request.url), path = url.pathname;
     try {
       if (request.method === 'OPTIONS') return new Response(null, { headers: { ...HDR, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST' } });
+      if (path === '/tg/webhook') return await telegram(env, request, url);
       if (path.startsWith('/engine/')) return await engine(env, request, path);
       if (path.startsWith('/data/')) return await data(env, request, url.origin, path);
       if (path.startsWith('/api/')) return await api(env, request, url.origin, path);

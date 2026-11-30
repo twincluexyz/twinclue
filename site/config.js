@@ -3,7 +3,7 @@ window.TC = {
     contractAddress: '',
     pons: '',
     x: '',
-    telegram: '',
+    telegram: 'https://t.me/twincluechat',
     github:'https://github.com/twincluexyz/twinclue',
     holderMin: 100000,
     teachBurn: 100000,
