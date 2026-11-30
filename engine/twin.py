@@ -138,7 +138,10 @@ def chat_or(messages, tools=None, max_tokens=900):
     import urllib.request
     d = time.strftime("%Y-%m-%d", time.gmtime())
     if jload("spend.json", {}).get("usd_day", {}).get(d, 0) >= OR_CAP_USD: raise Budget("daily OpenRouter cap reached")
-    body = {"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": max_tokens, "usage": {"include": True}}
+    # DeepSeek V4.1 Flash thinks before it answers: give it a small reasoning budget and room for the answer on top,
+    # or the reasoning eats the whole limit and the reply comes back empty (hour 0 of 30 Nov did exactly that)
+    body = {"model": MODEL, "messages": messages, "temperature": 0, "max_tokens": max(max_tokens, 3000), "usage": {"include": True},
+            "reasoning": {"effort": os.environ.get("TWIN_OR_EFFORT", "low")}}
     if tools: body["tools"] = tools
     err = ""
     for k in range(6):
