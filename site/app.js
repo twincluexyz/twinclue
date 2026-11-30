@@ -1,6 +1,8 @@
 /* Twinclue site: renders the public record from /data (uploaded by the runner every hour). No framework. */
 (() => {
 'use strict';
+/* the site lives on twinclue.xyz; the Pages address forwards visitors there */
+if (location.hostname === 'twinclue.pages.dev') { location.replace('https://twinclue.xyz' + location.pathname + location.search + location.hash); return; }
 const TC = window.TC || {};
 const EXPLORER = 'https://robinhoodchain.blockscout.com';
 const FACTORY = '0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e';
