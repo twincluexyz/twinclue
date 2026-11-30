@@ -4,7 +4,7 @@ window.TC = {
     pons: '',
     x: '',
     telegram: '',
-    github: '',
+    github:'https://github.com/twincluexyz/twinclue',
     holderMin: 100000,
     teachBurn: 100000,
     leagueBurn: 250000
