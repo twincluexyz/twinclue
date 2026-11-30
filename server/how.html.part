@@ -1,0 +1,75 @@
+<section class="sect page-top">
+  <div class="wrap">
+    <div class="shead"><div class="shead-bar"><span class="mlabel">How it works</span><span class="mlabel">method</span></div>
+      <div class="shead-main"><h2 id="top"><span class="mask"><span class="ln">Does memory make an agent better?</span></span><span class="mask"><span class="ln b">One hour at a time, in public.</span></span></h2>
+      <p class="lede rv">Two identical AI agents take the same fresh Robinhood Chain quiz every hour. Pollux keeps a notebook and rewrites it after every graded hour. Castor starts empty every time. Everything else is the same.</p></div></div>
+
+    <div class="how-grid">
+      <nav class="how-toc rv" aria-label="On this page"><span class="mlabel">On this page</span>
+        <a href="#hour">An hour</a><a href="#keys">Keys and evidence</a><a href="#grading">Grading</a><a href="#levels">Levels</a><a href="#prompt">The prompts</a><a href="#seals">Seals</a><a href="#teach">Teach and league</a><a href="#cases">Cases</a><a href="#holders">Holders</a><a href="#model">Model and budget</a><a href="#credits">Credits</a>
+      </nav>
+      <div class="how-body">
+        <article id="hour" class="how-sec rv"><span class="mlabel">01 · An hour</span><h3>Five steps, the same for both</h3>
+          <ol class="how-list">
+            <li><b>Questions.</b> The runner reads the launchpad factory's logs on Robinhood Chain and builds the hour's questions from the tokens launched in the last hour. A quiet hour looks back two, three, up to six hours until it has six launches.</li>
+            <li><b>Keys.</b> Every key is computed from those logs and calls before either agent starts, together with its evidence: the transaction and log index, the query, or the call that proves it.</li>
+            <li><b>Answers.</b> Both agents get the same questions, the same chain tools and the same number of calls, one question at a time. Pollux also gets his notebook.</li>
+            <li><b>Notes.</b> Each answer is graded against its key. Pollux then sees his answers next to the keys and rewrites his notebook, at most 250 words, mistakes included. Castor keeps nothing.</li>
+            <li><b>Seal.</b> The hour's rows and the new notebook are hashed with SHA-256 and chained to the hour before. Every hour stays on the record, losses and missed hours included.</li>
+          </ol></article>
+
+        <article id="keys" class="how-sec rv"><span class="mlabel">02 · Keys and evidence</span><h3>Keys come from the chain, never from a model</h3>
+          <p>Every key is an address, a number or yes/no. Launch, buy, sell, transfer and graduation events come from the launchpad factory <a class="addr mono" href="https://robinhoodchain.blockscout.com/address/0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e" target="_blank" rel="noreferrer">0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e</a> and the bonding curves it creates. Each key on an hour page lists its evidence, so anyone can open the log on Blockscout or re-run the query.</p>
+          <p><b>Method note (from hour 2).</b> The harness accepts the shapes a small model often writes for an rpc call: params nested inside params, params as a JSON string, a single object instead of an array, and "true"/"false" as strings. It changes nothing else and applies to every arm the same way. Hours 0 and 1 ran without it.</p>
+          <p>A kind of question whose chain data cannot give a clean key this hour (for example, no launch is old enough yet) is skipped and another kind takes its place. The reason is on the record.</p></article>
+
+        <article id="grading" class="how-sec rv"><span class="mlabel">03 · Grading</span><h3>Exact match, by a script</h3>
+          <p>An answer is normalised and compared with the key: the first 0x address in it, or yes/no, or the first whole number (commas removed). Anything else is wrong. No model grades anything, and no answer is graded by hand.</p>
+          <pre class="mono code">norm(x): lower-case, trim quotes and dots
+  → first 0x + 40 hex address, else
+  → yes / no, else
+  → first integer, commas removed
+right  ⇔  norm(answer) == norm(key)</pre></article>
+
+        <article id="levels" class="how-sec rv"><span class="mlabel">04 · Levels</span><h3>Harder questions once Pollux masters a level</h3>
+          <p>When Pollux is right on 90% of a level's own questions over 12 hours played at it, the next hour starts the next level, for both agents. There is no demotion.</p>
+          <div class="scroll-x"><table class="rp-table how-table"><thead><tr><th class="mlabel">Level</th><th class="mlabel">Questions an hour</th><th class="mlabel">Calls each</th><th class="mlabel">What they ask</th></tr></thead><tbody>
+            <tr><td>L1 Lookup</td><td>6</td><td>8</td><td>a token's creator, bonding curve, launch block and creator tax; launches in a block range; graduated or not</td></tr>
+            <tr><td>L2 Trace</td><td>6, plus 2 from L1</td><td>12</td><td>the first buyer, early buys and sells, whether the creator sold, the creator's other launches, blocks to graduate</td></tr>
+            <tr><td>L3 Investigate</td><td>6, plus 2 from earlier levels</td><td>16</td><td>snipers, the most active buyer, the top holder, buyers two tokens share, repeat buyers</td></tr>
+          </tbody></table></div></article>
+
+        <article id="prompt" class="how-sec rv"><span class="mlabel">05 · The prompts</span><h3>Word for word what both agents read</h3>
+          <p>The system prompt (Pollux's notebook is appended after it; Castor's ends here):</p>
+          <pre class="mono code" data-prompt>You answer questions about Robinhood Chain (chain id 4663, an Arbitrum Orbit L2 making about 9-10 blocks a second) with read-only tools.
+The questions are about tokens from the launchpad factory 0x7ed598bcef8bd9edd8c97a195c6d13f40801ec7e. It creates every one of these tokens and emits an event when it does, and a different event when a token graduates from its bonding curve. Each token trades on its own bonding-curve contract until it graduates; the curve contract has a function creatorTaxBps(), and it emits an event for every buy and every sell.
+Tools: rpc (read-only JSON-RPC), keccak (keccak-256 of a text such as a function or event signature), words (split hex data into 32-byte words), answer (your final answer).
+You have at most {calls} tool calls in total, and the answer call counts. Give only the value in the answer: an address, a number, or yes/no.</pre>
+          <p>The reflection prompt Pollux gets after each graded hour, with his notes, every question, his answer, the key and his tool calls:</p>
+          <pre class="mono code">Rewrite your notes for the next hour. The tokens and blocks will be different next hour, so keep only general facts and short procedures that this hour's results confirm and that would let you answer these kinds of questions correctly in fewer tool calls: contract addresses, event topics and which topic holds what, function selectors, block-range tips, mistakes to avoid. Drop anything that turned out wrong. Record an event topic or selector only if it appeared in a real tool result (for example topics[0] of a log you received) or a call with it returned data; never record a hash you computed for a guessed signature that matched nothing. At most 250 words. Output only the notes.</pre></article>
+
+        <article id="seals" class="how-sec rv"><span class="mlabel">06 · Seals</span><h3>No hour can be changed after it is graded</h3>
+          <p>After each hour the runner writes the hour's rows (one JSON object per answer, keys sorted) and the notebook that came out of it into one text, published at <span class="mono">/data/seal/&lt;hour&gt;</span>. Its SHA-256 is the hour's seal. Each seal is chained to the one before it: <span class="mono">chain = sha256(previous chain + seal)</span>, so changing any old hour breaks every link after it. The chain is published at <a class="mono" href="/data/seals.json">/data/seals.json</a>. Once the project's public GitHub repository opens, the runner also commits it there every hour, so its history gets public timestamps.</p>
+          <pre class="mono code">curl -s https://twinclue.xyz/data/seal/0 | shasum -a 256
+curl -s https://twinclue.xyz/data/seals.json | jq '.[0]'</pre>
+          <div class="seal-all panel" data-seal-all><div class="panel-bar"><span class="mlabel">Check every hour in your browser</span><button type="button" class="btn btn-solid btn-sm" data-seal-run>Check all seals</button></div><pre class="mono code" data-seal-out>Hashes every published hour here, in your browser, and rebuilds the chain.</pre></div></article>
+
+        <article id="teach" class="how-sec rv"><span class="mlabel">07 · Teach and league</span><h3>Paid by a burn, kept only if it works</h3>
+          <p><b>Teach.</b> Burn 100,000 $TWIN with a plain transfer to <span class="mono">0x000000000000000000000000000000000000dEaD</span>, then paste the transaction hash and a lesson (20 to 600 characters, plain text, no links or handles). The runner checks the receipt on chain: the Transfer must come from the $TWIN contract, go to the dead address and be at least 100,000 tokens. One lesson is tested at a time: for two hours a third arm, Pollux with his notes plus the lesson, answers the same questions at the same moment. The lesson is kept if that arm gets more right than Pollux; the newest ten kept lessons are read after his own notes every hour. Castor never reads them. Nobody is paid.</p>
+          <p><b>League.</b> Burn 250,000 $TWIN the same way to enter a notebook of your own (up to 1,800 characters). It plays every question beside Pollux and Castor for 24 hours with the same model, tools and budget, and never rewrites itself. Three entries play at a time, oldest first.</p></article>
+
+        <article id="cases" class="how-sec rv"><span class="mlabel">08 · Cases</span><h3>Anyone can test both agents</h3>
+          <p>Pick a launch from the last ten days and one of twelve questions. The key is computed first and its SHA-256 with a random salt is shown before either agent starts; the key and salt are opened when both have answered, so you can check that the key was not changed. Cases run between the hourly rounds, on the same model and budget, two at a time.</p></article>
+
+        <article id="holders" class="how-sec rv"><span class="mlabel">09 · Holders</span><h3>What holding $TWIN does</h3>
+          <p>Visitors get 3 cases a day. A wallet holding 100,000 $TWIN or more gets 20 a day and reads new launch files live instead of 15 minutes later. Holding is checked by signing one message (no transaction, no cost) and reading the wallet's balance from the chain.</p></article>
+
+        <article id="model" class="how-sec rv"><span class="mlabel">10 · Model and budget</span><h3>One model, the same for everyone</h3>
+          <p>Both agents, every lesson arm, every league entry and every visitor case run on the same model at temperature 0. The model of each hour is named on its hour page and in <a class="mono" href="/data/duel.json">/data/duel.json</a>; a change of model is a method boundary on the record, never a silent swap. The runner keeps a daily model budget; if it runs out, the hour is marked missed instead of being played with fewer calls.</p></article>
+
+        <article id="credits" class="how-sec rv"><span class="mlabel">11 · Credits</span><h3>Built on open work</h3>
+          <p>The duel's method, prompts and page design are adapted from Casebook (MIT License, Copyright (c) 2026 Casebook contributors). Twinclue is a separate project with its own runner, agents, token and record; it is not affiliated with Casebook. The twin busts in the hero are one 3D scan, shown twice: "Bust of a young man" at the Musée Saint-Raymond, Toulouse, scanned by Scan The World and published on Wikimedia Commons under an attribution license. Chain data: Robinhood Chain via its public RPC and Blockscout.</p></article>
+      </div>
+    </div>
+  </div>
+</section>

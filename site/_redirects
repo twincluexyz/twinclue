@@ -1,0 +1,3 @@
+/hours/:h /hour.html 200
+/files/:t /files.html 200
+/case/:id /case.html 200
